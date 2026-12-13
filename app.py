@@ -104,19 +104,37 @@ footer { visibility:hidden; }
 # 3. DATABASE CONNECTION
 # ==================================================
 
+
 @st.cache_resource
 def get_engine():
 
+    def get_setting(key, default=None):
+        try:
+            return st.secrets[key]
+        except Exception:
+            return os.getenv(key, default)
+
+    db_host = get_setting("DB_HOST")
+
     connection_url = URL.create(
         "mysql+pymysql",
-        username=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-        host=os.getenv("DB_HOST"),
-        port=int(os.getenv("DB_PORT", "3306")),
-        database=os.getenv("DB_NAME")
+        username=get_setting("DB_USER"),
+        password=get_setting("DB_PASSWORD"),
+        host=db_host,
+        port=int(get_setting("DB_PORT", "3306")),
+        database=get_setting("DB_NAME"),
+        query={
+            "ssl_verify_cert": "true",
+            "ssl_verify_identity": "true"
+        } if db_host and "tidbcloud.com" in db_host else {}
     )
 
-    return create_engine(connection_url)
+    return create_engine(
+        connection_url,
+        pool_pre_ping=True,
+        pool_recycle=300
+    )
+
 
 
 @st.cache_data(ttl=300)

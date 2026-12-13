@@ -5,21 +5,29 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, URL, text
 import os
 
-load_dotenv()
-
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
 DATA_DIR = BASE_DIR / "data" / "processed"
 
 db_url = URL.create(
     drivername="mysql+pymysql",
-    username=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST"),
-    port=int(os.getenv("DB_PORT")),
-    database=os.getenv("DB_NAME")
+    username=os.getenv("TIDB_USER"),
+    password=os.getenv("TIDB_PASSWORD"),
+    host=os.getenv("TIDB_HOST"),
+    port=int(os.getenv("TIDB_PORT", "4000")),
+    database=os.getenv("TIDB_NAME"),
+    query={
+        "ssl_verify_cert": "true",
+        "ssl_verify_identity": "true"
+    }
 )
 
-engine = create_engine(db_url)
+engine = create_engine(
+    db_url,
+    pool_recycle=300,
+    pool_pre_ping=True
+)
 
 files = {
     "customers": "customers_clean.csv",
